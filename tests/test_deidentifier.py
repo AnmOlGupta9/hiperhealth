@@ -441,3 +441,45 @@ def test_deidentify_patient_record_recursively():
     assert out['nested']['comments'] == '<redacted:Lives at 123 Main St>'
     assert out['nested']['inner']['summary'] == '<redacted:Phone 555-0100>'
     assert out['nested']['inner']['safe_key'] == 'keep me'
+
+
+def test_street_address_redaction(monkeypatch):
+    """
+    title: Redact street addresses missed by the default analyzer.
+    parameters:
+      monkeypatch:
+        description: Replace external detection engines.
+    """
+    deid, _, _ = _build_deidentifier(monkeypatch)
+
+    record = {
+        'mental_health': 'Lives at 123 Main St',
+    }
+
+    result = deid_mod.deidentify_patient_record(record, deid)
+
+    assert result['mental_health'] == 'Lives at ***********'
+
+
+def test_street_address_preserves_ordinary_text(monkeypatch):
+    """
+    title: Preserve ordinary text containing distances and measurements.
+    parameters:
+      monkeypatch:
+        description: Replace external detection engines.
+    """
+    deid, _, _ = _build_deidentifier(monkeypatch)
+
+    samples = [
+        'Patient walked 2 blocks down the street',
+        'Patient spent 2 days on the road',
+        'Patient walked 3 hours down the street',
+        'Patient crossed 2 lanes on the road',
+        'Patient walked 3 miles down the road',
+        'Patient took 250 mg of medication',
+        'Patient walked 500 steps',
+        'Patient reports severe headache',
+    ]
+
+    for text in samples:
+        assert deid.deidentify(text) == text

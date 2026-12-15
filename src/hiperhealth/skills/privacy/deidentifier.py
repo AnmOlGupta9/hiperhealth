@@ -3,6 +3,7 @@ title: PII detection, de-identification, and PrivacySkill.
 """
 
 import logging
+import re
 
 from typing import Optional
 
@@ -159,6 +160,24 @@ class Deidentifier:
             )
 
         analyzer_results = self.analyze(text, language=language)
+
+        # Detect common English street addresses missed by Presidio.
+        if language == 'en':
+            address_pattern = (
+                r'(?i)\b\d{1,6}[a-z]?\s+'
+                r'(?!(?:miles?|kilometers?|km|meters?|steps?|mg|years?|blocks?)\b)'
+                r'(?:(?!(?:on|down|along|across|up)\s+the\s)(?:[a-z]+|\d+(?:st|nd|rd|th))\s+){1,4}'
+                r'(?:street|st|road|rd|avenue|ave|lane|ln|boulevard|blvd)\b'
+            )
+            for match in re.finditer(address_pattern, text):
+                analyzer_results.append(
+                    RecognizerResult(
+                        entity_type='STREET_ADDRESS',
+                        start=match.start(),
+                        end=match.end(),
+                        score=0.85,
+                    )
+                )
 
         if not analyzer_results:
             return text
