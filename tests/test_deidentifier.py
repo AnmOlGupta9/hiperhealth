@@ -443,22 +443,47 @@ def test_deidentify_patient_record_recursively():
     assert out['nested']['inner']['safe_key'] == 'keep me'
 
 
-def test_street_address_redaction(monkeypatch):
+@pytest.mark.parametrize(
+    'address',
+    ['123 Main St', '221B Baker Street', '123 5th Avenue', '12 North Main St'],
+)
+def test_street_address_redaction(monkeypatch, address):
     """
     title: Redact street addresses missed by the default analyzer.
     parameters:
       monkeypatch:
         description: Replace external detection engines.
+      address:
+        description: Synthetic street address to mask.
     """
     deid, _, _ = _build_deidentifier(monkeypatch)
-
-    record = {
-        'mental_health': 'Lives at 123 Main St',
-    }
+    record = {'mental_health': f'Lives at {address}.'}
 
     result = deid_mod.deidentify_patient_record(record, deid)
 
-    assert result['mental_health'] == 'Lives at ***********'
+    assert result['mental_health'] == 'Lives at ' + '*' * len(address) + '.'
+
+
+def test_address_with_detected_email(monkeypatch):
+    """
+    title: Mask an email and a street address in the same note.
+    parameters:
+      monkeypatch:
+        description: Simulate an analyzer that only detects the email.
+    """
+    email = 'alex@example.com'
+    address = '123 Main St'
+    text = f'Email {email}, lives at {address}.'
+    start = text.index(email)
+    detected = _FakeRecognizerResult(
+        start, start + len(email), 'EMAIL_ADDRESS'
+    )
+    deid, _, _ = _build_deidentifier(monkeypatch, results=[detected])
+
+    result = deid.deidentify(text)
+
+    expected = text.replace(email, '*' * len(email))
+    assert result == expected.replace(address, '*' * len(address))
 
 
 def test_street_address_preserves_ordinary_text(monkeypatch):
