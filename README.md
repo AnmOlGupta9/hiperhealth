@@ -276,6 +276,21 @@ record = {
 clean = deidentify_patient_record(record, engine)
 ```
 
+**De-identification limitations**
+
+HiperHealth uses Microsoft Presidio to detect and redact personal
+information. Detection depends on the configured recognizers and may
+miss sensitive information, including street addresses.
+
+For example, in the synthetic record above, the patient name may be
+masked while `123 Main St` remains visible.
+
+- Test de-identification using synthetic data.
+- Review the output for remaining personal identifiers before sharing it.
+- Consider custom recognizers for project-specific identification patterns.
+
+Automated de-identification does not guarantee complete anonymization.
+
 ### 7. Channel-based custom skills
 
 Custom skills now come from **channels**, where one git repository can expose
