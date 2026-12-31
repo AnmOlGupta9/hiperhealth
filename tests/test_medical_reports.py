@@ -173,3 +173,33 @@ def test_extract_text_public_helper_matches_payload_text(extractor):
     text = extractor.extract_text(PDF_FILE)
     report = extractor.extract_report_data(PDF_FILE)
     assert text == report['text']
+
+
+@pytest.mark.parametrize('at_eof', [False, True], ids=['reuse', 'at-eof'])
+def test_reuse_inmemory_image(extractor, monkeypatch, at_eof):
+    """
+    title: Allow extraction from non-empty image streams at EOF.
+    parameters:
+      extractor:
+        description: Medical report extractor fixture.
+      monkeypatch:
+        description: Replace OCR with deterministic output.
+      at_eof:
+        description: Start with the stream positioned at EOF.
+    """
+    monkeypatch.setattr(
+        'pytesseract.image_to_string',
+        lambda image: 'Synthetic report',
+    )
+
+    stream = io.BytesIO(IMAGE_FILE.read_bytes())
+
+    if at_eof:
+        stream.seek(0, io.SEEK_END)
+
+    first = extractor.extract_report_data(stream)
+    second = extractor.extract_report_data(stream)
+
+    assert first['text'] == 'Synthetic report'
+    assert second == first
+    assert not stream.closed

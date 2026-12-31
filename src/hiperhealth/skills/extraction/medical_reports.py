@@ -153,6 +153,7 @@ class MedicalReportFileExtractor(BaseMedicalReportExtractor[FileInput]):
             description: Value for source.
         """
         if isinstance(source, io.BytesIO):
+            source.seek(0)
             data = source.read(10)
             source.seek(0)
             if not data:
