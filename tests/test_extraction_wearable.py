@@ -144,3 +144,26 @@ def test_support_inmemory_csv(wearable_extractor):
     assert len(wearable_data) == 4
     assert wearable_data[0]['name'] == 'John Doe'
     assert wearable_data[1]['heart_rate'] == 80
+
+
+@pytest.mark.parametrize(
+    'data',
+    [b'steps\n120\n', b'[{"steps": 120}]'],
+    ids=['csv', 'json'],
+)
+def test_caller_stream_remains_open(wearable_extractor, data):
+    """
+    title: Preserve caller-provided streams after extraction.
+    parameters:
+      wearable_extractor:
+        description: Wearable data extractor fixture.
+      data:
+        description: CSV or JSON input bytes.
+    """
+    stream = io.BytesIO(data)
+    result = wearable_extractor.extract_wearable_data(stream)
+
+    assert result == [{'steps': 120}]
+    assert not stream.closed
+    stream.seek(0)
+    assert stream.read() == data

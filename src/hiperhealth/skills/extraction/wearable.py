@@ -344,10 +344,11 @@ class WearableDataFileExtractor(BaseWearableDataExtractor[FileInput]):
                 return cast(list[dict[str, object]], json.load(f))
         else:
             file.seek(0)
-            return cast(
-                list[dict[str, object]],
-                json.load(io.TextIOWrapper(file, encoding='utf-8')),
-            )
+            wrapper = io.TextIOWrapper(file, encoding='utf-8')
+            try:
+                return cast(list[dict[str, object]], json.load(wrapper))
+            finally:
+                wrapper.detach()
 
     def _process_csv_file(self, file: FileInput) -> list[dict[str, object]]:
         """
@@ -364,5 +365,9 @@ class WearableDataFileExtractor(BaseWearableDataExtractor[FileInput]):
                 return [self._process_row(row) for row in reader]
         else:
             file.seek(0)
-            reader = csv.DictReader(io.TextIOWrapper(file, encoding='utf-8'))
-            return [self._process_row(row) for row in reader]
+            wrapper = io.TextIOWrapper(file, encoding='utf-8')
+            try:
+                reader = csv.DictReader(wrapper)
+                return [self._process_row(row) for row in reader]
+            finally:
+                wrapper.detach()
